@@ -1,3 +1,4 @@
 fastapi==0.141.1
 uvicorn==0.52.4
 prometheus-client
+kubernetes==37.0.1
