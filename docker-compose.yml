@@ -4,6 +4,18 @@ services:
       context: ./backend
     ports:
       - "8001:8000"
+    environment:
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}"
+      PROJECT_CONTEXT: "incident-response-reader"
+      KUBECONFIG: "/root/.kube/config"
+    volumes:
+      - "${HOME}/.kube/incident-response-reader-config:/root/.kube/config:ro"
+    networks:
+      - default
+      - kind
+    depends_on:
+      db:
+        condition: service_healthy
 
   prometheus:
     image: prom/prometheus
@@ -13,6 +25,7 @@ services:
       - ./infrastructure/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     depends_on:
       - api
+
   grafana:
     image: grafana/grafana
     ports:
@@ -22,5 +35,28 @@ services:
     depends_on:
       - prometheus
 
+  db:
+    image: postgres:17-alpine
+    container_name: incident-postgres
+    env_file:
+      - .env
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
 volumes:
   grafana_data:
+  postgres_data:
+
+networks:
+  default: {}
+  kind:
+    external: true
+    name: kind

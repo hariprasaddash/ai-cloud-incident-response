@@ -1,14 +1,8 @@
-# Python virtual environments
 venv/
 .venv/
-minor_project/
-
-# Python generated files
 __pycache__/
 *.py[cod]
 *.egg-info/
-
-# Environment variables and secrets
 .env
 .env.*
 !.env.example
@@ -17,20 +11,13 @@ kubeconfig
 *.pem
 *.key
 id_rsa*
-
-# Logs
 *.log
-
-# Frontend dependencies
 node_modules/
-
-# Terraform generated files
 .terraform/
 *.tfstate
 *.tfstate.*
 *.tfvars
 *.tfvars.json
-
-# Operating system files
 .DS_Store
 Thumbs.db
+backend/minor_project/
