@@ -1,9 +1,9 @@
-
 """Service for analyzing stored Kubernetes incident evidence."""
 
 from sqlalchemy.orm import Session
 
 from app.analysis.rules import analyze_cluster_evidence
+from app.analysis.rca import perform_root_cause_analysis
 from app.models.evidence import IncidentEvidence
 
 SEVERITY_PRIORITY = {
@@ -22,8 +22,10 @@ def calculate_incident_severity(findings: list[dict]) -> str:
         return "UNKNOWN"
 
     return max(
-        (finding.get("severity", "UNKNOWN").upper()
-         for finding in findings),
+        (
+            finding.get("severity", "UNKNOWN").upper()
+            for finding in findings
+        ),
         key=lambda severity: SEVERITY_PRIORITY.get(severity, 0),
     )
 
@@ -58,6 +60,7 @@ def aggregate_findings(findings: list[dict]) -> dict:
         "affected_resource_count": len(affected_resources),
     }
 
+
 def analyze_incident_evidence(
     db: Session,
     incident_id,
@@ -86,6 +89,7 @@ def analyze_incident_evidence(
 
         elif record.evidence_type == "EVENT":
             cluster_data["events"].append(record.data)
+
     if not evidence_records:
         return {
             "evidence_count": 0,
@@ -93,10 +97,13 @@ def analyze_incident_evidence(
             "calculated_severity": "UNKNOWN",
             "aggregation": aggregate_findings([]),
             "findings": [],
+            "rca": perform_root_cause_analysis([]),
             "message": "No stored evidence available for analysis.",
         }
 
     findings = analyze_cluster_evidence(cluster_data)
+
+    rca_result = perform_root_cause_analysis(findings)
 
     return {
         "evidence_count": len(evidence_records),
@@ -104,5 +111,6 @@ def analyze_incident_evidence(
         "calculated_severity": calculate_incident_severity(findings),
         "aggregation": aggregate_findings(findings),
         "findings": findings,
+        "rca": rca_result,
         "message": "Incident evidence analysis completed.",
     }
